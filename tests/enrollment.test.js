@@ -6,10 +6,10 @@ const { loadScripts } = require('./helpers');
 
 const {
   getFiscalYearOf, parseLocalDate, formatDateJp, formatYearMonthJp,
-  getEnrollmentTimeline, getDaysInMonth, formatFiscalYearJp
+  getEnrollmentTimeline, getDaysInMonth, formatFiscalYearJp, formatYearWithEraJp
 } = loadScripts(['js/enrollment.js'], [
   'getFiscalYearOf', 'parseLocalDate', 'formatDateJp', 'formatYearMonthJp',
-  'getEnrollmentTimeline', 'getDaysInMonth', 'formatFiscalYearJp'
+  'getEnrollmentTimeline', 'getDaysInMonth', 'formatFiscalYearJp', 'formatYearWithEraJp'
 ]);
 
 // 「今日」を固定して判定する（月は1始まりで書けるようにする）
@@ -91,4 +91,14 @@ test('formatFiscalYearJp: 年度の和暦表示', () => {
   assert.equal(formatFiscalYearJp(2018), '2018（平成30）年度');
   assert.equal(formatFiscalYearJp(1989), '1989（平成元）年度');
   assert.equal(formatFiscalYearJp(1988), '1988年度');
+});
+
+test('formatYearWithEraJp: 暦年の元号併記（改元の年は両方）', () => {
+  assert.equal(formatYearWithEraJp(2027), '2027（令和9）');
+  assert.equal(formatYearWithEraJp(2020), '2020（令和2）');
+  assert.equal(formatYearWithEraJp(2019), '2019（平成31・令和元）');
+  assert.equal(formatYearWithEraJp(2018), '2018（平成30）');
+  assert.equal(formatYearWithEraJp(1990), '1990（平成2）');
+  assert.equal(formatYearWithEraJp(1989), '1989（昭和64・平成元）');
+  assert.equal(formatYearWithEraJp(1988), '1988');
 });
