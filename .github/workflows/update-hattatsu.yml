@@ -33,7 +33,7 @@ jobs:
 
       - name: 県の一覧から作り直す
         run: |
-          pip install openpyxl==3.1.5
+          pip install --require-hashes --only-binary :all: -r scripts/hattatsu/requirements.txt
           cp data/hattatsu.js "$RUNNER_TEMP/hattatsu.old.js"
           python3 scripts/hattatsu/update.py 2> "$RUNNER_TEMP/warnings.txt" || { cat "$RUNNER_TEMP/warnings.txt"; exit 1; }
           cat "$RUNNER_TEMP/warnings.txt"

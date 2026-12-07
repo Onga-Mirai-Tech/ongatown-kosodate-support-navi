@@ -3,7 +3,8 @@
 福岡県の「指定障がい児通所支援事業所・障がい児相談支援事業所一覧」（毎月更新の Excel）から、
 遠賀郡（遠賀町・芦屋町・水巻町・岡垣町）と中間市の事業所を抜き出して data/hattatsu.js を作り直す。
 
-使い方（Python 3 と openpyxl が必要: pip install openpyxl）:
+使い方（Python 3 と、requirements.txt のライブラリが必要）:
+    pip install --require-hashes --only-binary :all: -r scripts/hattatsu/requirements.txt
     python3 scripts/hattatsu/update.py
 
 ※ data/hattatsu.js はこのスクリプトで自動生成する。手で編集しない（次の更新で上書きされる）。
@@ -16,10 +17,17 @@ import json
 import re
 import sys
 import unicodedata
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import openpyxl
+import openpyxl.xml
+
+# Excel の中身は XML。細工されたファイル（XML 爆弾など）への対策として、
+# openpyxl が defusedxml を使える状態でなければ実行しない
+if not openpyxl.xml.DEFUSEDXML:
+    sys.exit('defusedxml がインストールされていません。scripts/hattatsu/requirements.txt を参照してください')
 
 PAGE_URL = 'https://www.pref.fukuoka.lg.jp/contents/shougaijishiteijigyousyo.html'
 # 県のページ上のリンク文字列（Excel のファイル名は毎月変わるため、リンク文字列から探す）
@@ -42,10 +50,25 @@ OVERRIDES = {
 OUT = Path(__file__).resolve().parents[2] / 'data' / 'hattatsu.js'
 
 
+# 取得してよいのは福岡県のサイト（https）だけ。県のページ上のリンクが書き換えられていても、
+# 別のサイトや file: など想定外の場所からは読み込まない
+ALLOWED_HOSTS = {'www.pref.fukuoka.lg.jp'}
+MAX_BYTES = 20 * 1024 * 1024  # 一覧の Excel は数百KB。異常に大きい応答は読み込まない
+
+
 def fetch(url):
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != 'https' or parsed.hostname not in ALLOWED_HOSTS:
+        sys.exit(f'想定外の URL のため取得を中止しました: {url}')
     req = urllib.request.Request(url, headers={'User-Agent': 'ongatown-kosodate-support-navi (+https://github.com/Onga-Mirai-Tech/ongatown-kosodate-support-navi)'})
-    with urllib.request.urlopen(req, timeout=60) as res:
-        return res.read()
+    # 直前で https かつ県のサイトであることを確認済み
+    with urllib.request.urlopen(req, timeout=60) as res:  # nosec B310
+        if res.geturl() != url and urllib.parse.urlparse(res.geturl()).hostname not in ALLOWED_HOSTS:
+            sys.exit(f'想定外の転送先のため取得を中止しました: {res.geturl()}')
+        data = res.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        sys.exit(f'応答が大きすぎるため取得を中止しました: {url}')
+    return data
 
 
 def norm(value):
