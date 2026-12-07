@@ -98,3 +98,16 @@ function formatFiscalYearJp(y) {
   }
   return eraLabel ? `${y}（${eraLabel}）年度` : `${y}年度`;
 }
+
+// 暦年（1月〜12月）に元号を併記する。生年月日の「年」の選択肢で使う。
+// 年の途中で改元した年は、両方の元号を並べる（2019年: 5月1日に平成→令和、1989年: 1月8日に昭和→平成）。
+// ※年度単位で判定する formatFiscalYearJp とは扱いが異なる点に注意。
+function formatYearWithEraJp(y) {
+  const era = (name, n) => `${name}${n === 1 ? '元' : n}`;
+  let label = '';
+  if (y >= 2020) label = era('令和', y - 2018);
+  else if (y === 2019) label = `${era('平成', 31)}・${era('令和', 1)}`;
+  else if (y >= 1990) label = era('平成', y - 1988);
+  else if (y === 1989) label = `${era('昭和', 64)}・${era('平成', 1)}`;
+  return label ? `${y}（${label}）` : `${y}`;
+}
